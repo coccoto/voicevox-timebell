@@ -1,4 +1,4 @@
-FROM golang:1.24-trixie AS builder
+FROM golang:1.27-trixie AS builder
 
 WORKDIR /src
 

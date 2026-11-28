@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"os/exec"
@@ -63,7 +64,10 @@ func speechMessage(hour int) string {
 }
 
 func playAudio(audioData []byte) error {
-	cmd := exec.Command("aplay", "-D", "plughw:1,0", "-")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "aplay", "-D", audioDevice, "-")
 	cmd.Stdin = bytes.NewReader(audioData)
 
 	if err := cmd.Run(); err != nil {

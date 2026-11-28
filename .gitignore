@@ -24,3 +24,6 @@ Thumbs.db
 
 # coverage files
 coverage/
+
+# app storage
+storage/

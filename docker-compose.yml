@@ -1,14 +1,19 @@
 services:
   voicevox-engine:
     image: voicevox/voicevox_engine:cpu-latest
+    restart: unless-stopped
 
   timebell:
     build: .
+    restart: unless-stopped
     ports:
       - "80:8080"
     devices:
       - "/dev/snd:/dev/snd"
+    volumes:
+      - ./storage:/app/storage
     environment:
       - TZ=Asia/Tokyo
+      - AUDIO_DEVICE=plughw:1,0
     depends_on:
       - voicevox-engine

@@ -29,3 +29,10 @@
 
 ## 音量調整
 - amixer sset 'Master' {volume}%
+
+## 再生デバイスの設定
+- 再生デバイスは、`docker-compose.yml` の環境変数 `AUDIO_DEVICE` で指定する。`docker-compose.yml` には `plughw:1,0` を設定している。
+- 使えるデバイスは、ホストで `aplay -l` を実行して確認する。
+
+## 設定の保存場所
+- 設定は、ホストの `./storage/config.json` に保存する。コンテナを作り直しても設定は消えない。

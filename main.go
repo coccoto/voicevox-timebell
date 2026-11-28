@@ -19,10 +19,17 @@ const (
 	configPath  = "/app/storage/config.json"
 )
 
+var audioDevice = os.Getenv("AUDIO_DEVICE")
+
 //go:embed web
 var webFS embed.FS
 
 func main() {
+	if audioDevice == "" {
+		fmt.Println("AUDIO_DEVICE is not set")
+		os.Exit(1)
+	}
+
 	handler, err := newHandler()
 	if err != nil {
 		fmt.Println("Failed to create handler:", err)

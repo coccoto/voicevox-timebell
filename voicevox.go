@@ -7,10 +7,13 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 )
 
+var voicevoxClient = &http.Client{Timeout: 60 * time.Second}
+
 func speakersHandler(writer http.ResponseWriter, request *http.Request) {
-	response, err := http.Get(voicevoxURL + "/speakers")
+	response, err := voicevoxClient.Get(voicevoxURL + "/speakers")
 	if err != nil {
 		sendErrorResponse(writer, http.StatusBadGateway, fmt.Sprintf("Failed to fetch speakers: %v", err))
 		return
@@ -35,7 +38,7 @@ func requestSynthesis(audioQuery []byte, styleID int) ([]byte, error) {
 }
 
 func postVoicevox(path string, query url.Values, body io.Reader) ([]byte, error) {
-	response, err := http.Post(voicevoxURL+path+"?"+query.Encode(), "application/json", body)
+	response, err := voicevoxClient.Post(voicevoxURL+path+"?"+query.Encode(), "application/json", body)
 	if err != nil {
 		return nil, err
 	}
