@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	_ "time/tzdata"
 )
 
 const (
