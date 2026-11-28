@@ -1,25 +1,24 @@
-# OS generated files
+# OS files
 .DS_Store
 Thumbs.db
 
-# Application logs
+# Log files
 logs
 *.log
 
-# Environment variables and secrets
+# Environment variables
 .env
 
 # Build outputs
 dist
-.output
 
-# Auto-generated code
+# Generated code
 generated
 
-# Test coverage reports
+# Coverage reports
 coverage
 
-# Dependencies
+# Node.js
 node_modules
 
 # Vinxi
@@ -32,6 +31,5 @@ next-env.d.ts
 # Winston logger
 *-audit.json
 
-# Claude Code AI assistant
-.claude
-.serena
+# Project specific files
+storage
