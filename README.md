@@ -22,7 +22,7 @@
 
 | メソッド | エンドポイント | 説明 |
 |---------|---------------|------|
-| GET | `/api/alert` | 時報を再生する。cron から定期的にリクエストされる。 |
+| POST | `/api/test-play` | 現在時刻の時報をテスト再生する。通知する時間の設定に関係なく再生する。 |
 | GET | `/api/config-read` | 設定を取得する。 |
 | POST | `/api/config-register` | 設定を更新する。 |
 | GET | `/api/speakers` | 利用可能な VOICEVOX のキャラクター一覧を取得する。 |

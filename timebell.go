@@ -9,38 +9,34 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
-	"time"
+	"sync"
 )
 
-func alertHandler(writer http.ResponseWriter, request *http.Request) {
-	fmt.Println("Processing alertHandler")
+var ringMutex sync.Mutex
 
-	if err := processAlert(); err != nil {
-		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to process alert: %v", err))
-		return
+func ringTimebellIfScheduled(hour int) error {
+	config, err := readConfig()
+	if err != nil {
+		return err
 	}
-	sendSuccessResponse(writer, "Finished alertHandler")
-}
-
-func processAlert() error {
-	var config Config
-	if err := readJsonFile(filepath.Join(STORAGE_PATH, CONFIG_FILENAME), &config); err != nil {
-		return fmt.Errorf("failed to read config: %w", err)
-	}
-
-	speechMessage := getSpeechMessage(config.HourList)
-	if speechMessage == "" {
-		fmt.Println("No speechMessage to process")
+	if !slices.Contains(config.HourList, strconv.Itoa(hour)) {
 		return nil
 	}
+	return ringTimebell(hour, config.StyleID)
+}
 
-	styleID, err := strconv.Atoi(config.StyleID)
+func ringTimebell(hour int, styleIDText string) error {
+	styleID, err := strconv.Atoi(styleIDText)
 	if err != nil {
 		return fmt.Errorf("invalid styleID: %w", err)
 	}
 
-	audioQuery, err := requestAudioQuery(speechMessage, styleID)
+	ringMutex.Lock()
+	defer ringMutex.Unlock()
+
+	audioQuery, err := requestAudioQuery(speechMessage(hour), styleID)
 	if err != nil {
 		return fmt.Errorf("audio query failed: %w", err)
 	}
@@ -64,28 +60,21 @@ func processAlert() error {
 	return nil
 }
 
-func getSpeechMessage(hourList []string) string {
-	hour := time.Now().Hour()
-	for _, hourStr := range hourList {
-		if hourInt, err := strconv.Atoi(hourStr); err == nil && hourInt == hour {
-			return fmt.Sprintf("%d時になりました。", hour)
-		}
+func readConfig() (Config, error) {
+	var config Config
+	if err := readJsonFile(filepath.Join(STORAGE_PATH, CONFIG_FILENAME), &config); err != nil {
+		return Config{}, fmt.Errorf("failed to read config: %w", err)
 	}
-	return ""
+	return config, nil
 }
 
-func contains(slice []int, item int) bool {
-	for _, element := range slice {
-		if element == item {
-			return true
-		}
-	}
-	return false
+func speechMessage(hour int) string {
+	return fmt.Sprintf("%d時になりました。", hour)
 }
 
-func requestAudioQuery(speechMessage string, speaker int) ([]byte, error) {
-	requestUrl := fmt.Sprintf("%s/audio_query?text=%s&speaker=%d", VOICEVOX_API_URL, url.QueryEscape(speechMessage), speaker)
-	
+func requestAudioQuery(text string, speaker int) ([]byte, error) {
+	requestUrl := fmt.Sprintf("%s/audio_query?text=%s&speaker=%d", VOICEVOX_API_URL, url.QueryEscape(text), speaker)
+
 	response, err := http.Post(requestUrl, "", nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to make audio query request: %w", err)
@@ -100,13 +89,13 @@ func requestAudioQuery(speechMessage string, speaker int) ([]byte, error) {
 
 func requestSynthesis(audioQuery []byte, speaker int) ([]byte, error) {
 	requestUrl := fmt.Sprintf("%s/synthesis?speaker=%d", VOICEVOX_API_URL, speaker)
-	
+
 	response, err := http.Post(requestUrl, "application/json", bytes.NewBuffer(audioQuery))
 	if err != nil {
 		return nil, fmt.Errorf("failed to make synthesis request: %w", err)
 	}
 	defer response.Body.Close()
-	
+
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("synthesis API returned status: %s", response.Status)
 	}
@@ -116,7 +105,7 @@ func requestSynthesis(audioQuery []byte, speaker int) ([]byte, error) {
 func playAudioFile() error {
 	soundFilePath := filepath.Join(STORAGE_PATH, VOICE_FILENAME)
 	cmd := exec.Command("aplay", "-D", "plughw:1,0", soundFilePath)
-	
+
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("failed to play audio file: %w", err)
 	}
@@ -130,4 +119,3 @@ func cleanAudioFile() error {
 	}
 	return nil
 }
-

@@ -5,7 +5,7 @@ let cachedConfig = null
 
 async function fetchSpeakers() {
     if (cachedSpeakers === null) {
-        const result = await fetch(window.location.origin + ':8080/api/speakers')
+        const result = await fetch('/api/speakers')
         cachedSpeakers = await result.json()
     }
     return cachedSpeakers
@@ -13,7 +13,7 @@ async function fetchSpeakers() {
 
 async function fetchConfig() {
     if (cachedConfig === null) {
-        const result = await fetch(window.location.origin + ':8080/api/config-read')
+        const result = await fetch('/api/config-read')
         cachedConfig = await result.json()
     }
     return cachedConfig
@@ -132,7 +132,7 @@ async function onClickRegisterButton() {
     try {
         buttonDisabled(true)
 
-        const response = await fetch(window.location.origin + ':8080/api/config-register', {
+        const response = await fetch('/api/config-register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -150,7 +150,9 @@ async function onClickRegisterButton() {
 async function onClickTestPlayButton() {
     try {
         buttonDisabled(true)
-        const response = await fetch(window.location.origin + ':8080/api/alert')
+        const response = await fetch('/api/test-play', {
+            method: 'POST'
+        })
         
         if (! response.ok) {
             throw new Error('リクエストに失敗しました')
