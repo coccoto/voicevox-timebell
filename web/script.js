@@ -13,7 +13,7 @@ async function fetchSpeakers() {
 
 async function fetchConfig() {
     if (cachedConfig === null) {
-        const result = await fetch('/api/config-read')
+        const result = await fetch('/api/config')
         cachedConfig = await result.json()
     }
     return cachedConfig
@@ -29,7 +29,7 @@ async function assembleHourList() {
         elemInput.value = i
 
         // config に保存された値を読み込む
-        if (config && config.hourList && config.hourList.includes(i.toString())) {
+        if (config && config.hourList && config.hourList.includes(i)) {
             elemInput.checked = true
         }
 
@@ -83,8 +83,8 @@ async function assembleStyleList() {
         elemStyleList.appendChild(elemOption)
 
         // config に保存された値を読み込む
-        if (config && config.styleId && Number(config.styleId) === style.id) {
-            elemStyleList.value = config.styleId
+        if (config && config.styleId === style.id) {
+            elemStyleList.value = style.id
         }
     }
 }
@@ -115,14 +115,14 @@ async function onClickRegisterButton() {
     const elemSpeakerList = document.getElementById('speakerList')
     const elemStyleList = document.getElementById('styleList')
 
-    const selectedHourList = Array.from(elemHourList.querySelectorAll('input:checked')).map(input => input.value)
+    const selectedHourList = Array.from(elemHourList.querySelectorAll('input:checked')).map(input => Number(input.value))
     const selectedSpeakerUuid = elemSpeakerList.value
-    const selectedStyleId = elemStyleList.value
 
-    if (selectedSpeakerUuid === '' || selectedStyleId === '') {
+    if (selectedSpeakerUuid === '' || elemStyleList.value === '') {
         alert("音声スタイルを選択してください。")
         return
     }
+    const selectedStyleId = Number(elemStyleList.value)
 
     const data = {
         hourList: selectedHourList,
@@ -132,8 +132,8 @@ async function onClickRegisterButton() {
     try {
         buttonDisabled(true)
 
-        const response = await fetch('/api/config-register', {
-            method: 'POST',
+        const response = await fetch('/api/config', {
+            method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
             },

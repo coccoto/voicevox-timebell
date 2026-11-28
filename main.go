@@ -14,17 +14,18 @@ import (
 )
 
 const (
-	SERVER_PORT      = ":8080"
-	VOICEVOX_API_URL = "http://voicevox-engine:50021"
-	CONFIG_PATH      = "/app/storage/config.json"
+	serverAddr  = ":8080"
+	voicevoxURL = "http://voicevox-engine:50021"
+	configPath  = "/app/storage/config.json"
 )
 
 //go:embed web
 var webFS embed.FS
 
 func main() {
-	if err := setupRoutes(); err != nil {
-		fmt.Println("Failed to setup routes:", err)
+	handler, err := newHandler()
+	if err != nil {
+		fmt.Println("Failed to create handler:", err)
 		os.Exit(1)
 	}
 
@@ -32,29 +33,29 @@ func main() {
 	defer stop()
 
 	go runScheduler(ctx)
-	listen(ctx)
+	listen(ctx, handler)
 }
 
-func setupRoutes() error {
+func newHandler() (http.Handler, error) {
 	webRoot, err := fs.Sub(webFS, "web")
 	if err != nil {
-		return fmt.Errorf("failed to load web files: %w", err)
+		return nil, fmt.Errorf("failed to load web files: %w", err)
 	}
 
-	http.Handle("/", http.FileServerFS(webRoot))
-	http.HandleFunc("/api/test-play", testPlayHandler)
-	http.HandleFunc("/api/config-register", configRegisterHandler)
-	http.HandleFunc("/api/config-read", configReadHandler)
-	// VoiceVox API
-	http.HandleFunc("/api/speakers", voicevoxSpeakersHandler)
-	return nil
+	mux := http.NewServeMux()
+	mux.Handle("GET /", http.FileServerFS(webRoot))
+	mux.HandleFunc("GET /api/config", getConfigHandler)
+	mux.HandleFunc("PUT /api/config", putConfigHandler)
+	mux.HandleFunc("GET /api/speakers", speakersHandler)
+	mux.HandleFunc("POST /api/test-play", testPlayHandler)
+	return mux, nil
 }
 
-func listen(ctx context.Context) {
-	server := &http.Server{Addr: SERVER_PORT}
+func listen(ctx context.Context, handler http.Handler) {
+	server := &http.Server{Addr: serverAddr, Handler: handler}
 
 	go func() {
-		fmt.Println("Server listening on port", SERVER_PORT)
+		fmt.Println("Server listening on", serverAddr)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fmt.Println("Failed to listen:", err)
 			os.Exit(1)

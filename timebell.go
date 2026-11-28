@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os/exec"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
 )
@@ -14,11 +13,13 @@ import (
 var ringMutex sync.Mutex
 
 func testPlayHandler(writer http.ResponseWriter, request *http.Request) {
-	fmt.Println("Processing testPlayHandler")
-
 	config, err := readConfig()
 	if err != nil {
-		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to test play: %v", err))
+		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to read config: %v", err))
+		return
+	}
+	if config.SpeakerUUID == "" {
+		sendErrorResponse(writer, http.StatusBadRequest, "Config is not saved")
 		return
 	}
 
@@ -26,7 +27,7 @@ func testPlayHandler(writer http.ResponseWriter, request *http.Request) {
 		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to test play: %v", err))
 		return
 	}
-	sendSuccessResponse(writer, "Finished testPlayHandler")
+	sendSuccessResponse(writer, "Test play finished")
 }
 
 func ringTimebellIfScheduled(hour int) error {
@@ -34,29 +35,24 @@ func ringTimebellIfScheduled(hour int) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(config.HourList, strconv.Itoa(hour)) {
+	if !slices.Contains(config.HourList, hour) {
 		return nil
 	}
 	return ringTimebell(hour, config.StyleID)
 }
 
-func ringTimebell(hour int, styleIDText string) error {
-	styleID, err := strconv.Atoi(styleIDText)
-	if err != nil {
-		return fmt.Errorf("invalid styleID: %w", err)
-	}
-
+func ringTimebell(hour int, styleID int) error {
 	ringMutex.Lock()
 	defer ringMutex.Unlock()
 
 	audioQuery, err := requestAudioQuery(speechMessage(hour), styleID)
 	if err != nil {
-		return fmt.Errorf("audio query failed: %w", err)
+		return err
 	}
 
 	audioData, err := requestSynthesis(audioQuery, styleID)
 	if err != nil {
-		return fmt.Errorf("synthesis failed: %w", err)
+		return err
 	}
 
 	return playAudio(audioData)

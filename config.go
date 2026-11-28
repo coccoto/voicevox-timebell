@@ -4,22 +4,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"net/http"
 	"os"
 )
 
 type Config struct {
-	HourList    []string `json:"hourList"`
-	SpeakerUuid string   `json:"speakerUuid"`
-	StyleID     string   `json:"styleId"`
+	HourList    []int  `json:"hourList"`
+	SpeakerUUID string `json:"speakerUuid"`
+	StyleID     int    `json:"styleId"`
 }
 
 func readConfig() (Config, error) {
 	var config Config
 
-	data, err := os.ReadFile(CONFIG_PATH)
+	data, err := os.ReadFile(configPath)
 	if errors.Is(err, fs.ErrNotExist) {
 		return config, nil
 	}
@@ -33,35 +32,33 @@ func readConfig() (Config, error) {
 	return config, nil
 }
 
-func configRegisterHandler(writer http.ResponseWriter, request *http.Request) {
-	fmt.Println("Processing configRegisterHandler")
-
-	body, err := io.ReadAll(request.Body)
+func writeConfig(config Config) error {
+	data, err := json.Marshal(config)
 	if err != nil {
-		sendErrorResponse(writer, http.StatusBadRequest, fmt.Sprintf("Failed to read request body: %v", err))
-		return
+		return err
 	}
-	defer request.Body.Close()
-
-	if err := os.WriteFile(CONFIG_PATH, body, 0644); err != nil {
-		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to save config: %v", err))
-		return
-	}
-	sendSuccessResponse(writer, "Finished configRegisterHandler")
+	return os.WriteFile(configPath, data, 0644)
 }
 
-func configReadHandler(writer http.ResponseWriter, request *http.Request) {
-	fmt.Println("Processing configReadHandler")
-
+func getConfigHandler(writer http.ResponseWriter, request *http.Request) {
 	config, err := readConfig()
 	if err != nil {
 		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to read config: %v", err))
 		return
 	}
+	writeJSON(writer, http.StatusOK, config)
+}
 
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(writer).Encode(config); err != nil {
-		fmt.Println("Failed to encode config response:", err)
+func putConfigHandler(writer http.ResponseWriter, request *http.Request) {
+	var config Config
+	if err := json.NewDecoder(request.Body).Decode(&config); err != nil {
+		sendErrorResponse(writer, http.StatusBadRequest, fmt.Sprintf("Invalid config: %v", err))
+		return
 	}
+
+	if err := writeConfig(config); err != nil {
+		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to save config: %v", err))
+		return
+	}
+	sendSuccessResponse(writer, "Config saved")
 }

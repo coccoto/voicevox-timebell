@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -11,21 +12,18 @@ type APIResponse struct {
 }
 
 func sendErrorResponse(writer http.ResponseWriter, statusCode int, message string) {
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(statusCode)
-	response := APIResponse{
-		Status:  "error",
-		Message: message,
-	}
-	json.NewEncoder(writer).Encode(response)
+	fmt.Println("Error:", message)
+	writeJSON(writer, statusCode, APIResponse{Status: "error", Message: message})
 }
 
 func sendSuccessResponse(writer http.ResponseWriter, message string) {
+	writeJSON(writer, http.StatusOK, APIResponse{Status: "success", Message: message})
+}
+
+func writeJSON(writer http.ResponseWriter, statusCode int, value any) {
 	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(http.StatusOK)
-	response := APIResponse{
-		Status:  "success",
-		Message: message,
+	writer.WriteHeader(statusCode)
+	if err := json.NewEncoder(writer).Encode(value); err != nil {
+		fmt.Println("Failed to write response:", err)
 	}
-	json.NewEncoder(writer).Encode(response)
 }

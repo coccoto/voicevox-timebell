@@ -6,15 +6,13 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
-func voicevoxSpeakersHandler(writer http.ResponseWriter, request *http.Request) {
-	fmt.Println("Processing voicevox speakers request")
-
-	fmt.Println(VOICEVOX_API_URL)
-	response, err := http.Get(fmt.Sprintf("%s/speakers", VOICEVOX_API_URL))
+func speakersHandler(writer http.ResponseWriter, request *http.Request) {
+	response, err := http.Get(voicevoxURL + "/speakers")
 	if err != nil {
-		sendErrorResponse(writer, http.StatusInternalServerError, "Failed to fetch speakers from VoiceVox API")
+		sendErrorResponse(writer, http.StatusBadGateway, fmt.Sprintf("Failed to fetch speakers: %v", err))
 		return
 	}
 	defer response.Body.Close()
@@ -22,36 +20,29 @@ func voicevoxSpeakersHandler(writer http.ResponseWriter, request *http.Request) 
 	writer.Header().Set("Content-Type", "application/json")
 	writer.WriteHeader(response.StatusCode)
 	if _, err := io.Copy(writer, response.Body); err != nil {
-		fmt.Println("Failed to copy response body:", err)
+		fmt.Println("Failed to copy speakers response:", err)
 	}
 }
 
-func requestAudioQuery(text string, speaker int) ([]byte, error) {
-	requestUrl := fmt.Sprintf("%s/audio_query?text=%s&speaker=%d", VOICEVOX_API_URL, url.QueryEscape(text), speaker)
+func requestAudioQuery(text string, styleID int) ([]byte, error) {
+	query := url.Values{"text": {text}, "speaker": {strconv.Itoa(styleID)}}
+	return postVoicevox("/audio_query", query, nil)
+}
 
-	response, err := http.Post(requestUrl, "", nil)
+func requestSynthesis(audioQuery []byte, styleID int) ([]byte, error) {
+	query := url.Values{"speaker": {strconv.Itoa(styleID)}}
+	return postVoicevox("/synthesis", query, bytes.NewReader(audioQuery))
+}
+
+func postVoicevox(path string, query url.Values, body io.Reader) ([]byte, error) {
+	response, err := http.Post(voicevoxURL+path+"?"+query.Encode(), "application/json", body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to make audio query request: %w", err)
+		return nil, err
 	}
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("audio query API returned status: %s", response.Status)
-	}
-	return io.ReadAll(response.Body)
-}
-
-func requestSynthesis(audioQuery []byte, speaker int) ([]byte, error) {
-	requestUrl := fmt.Sprintf("%s/synthesis?speaker=%d", VOICEVOX_API_URL, speaker)
-
-	response, err := http.Post(requestUrl, "application/json", bytes.NewBuffer(audioQuery))
-	if err != nil {
-		return nil, fmt.Errorf("failed to make synthesis request: %w", err)
-	}
-	defer response.Body.Close()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("synthesis API returned status: %s", response.Status)
+		return nil, fmt.Errorf("%s returned status: %s", path, response.Status)
 	}
 	return io.ReadAll(response.Body)
 }
