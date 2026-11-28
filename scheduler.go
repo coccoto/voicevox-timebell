@@ -8,7 +8,7 @@ import (
 
 func runScheduler(ctx context.Context) {
 	for {
-		next := nextHour(time.Now())
+		next := nextMinute(time.Now())
 		timer := time.NewTimer(time.Until(next))
 
 		select {
@@ -21,14 +21,14 @@ func runScheduler(ctx context.Context) {
 		if !isOnTime(time.Now(), next) {
 			continue
 		}
-		if err := ringTimebellIfScheduled(next.Hour()); err != nil {
+		if err := ringTimebellIfScheduled(next); err != nil {
 			fmt.Println("Failed to ring timebell:", err)
 		}
 	}
 }
 
-func nextHour(now time.Time) time.Time {
-	return time.Date(now.Year(), now.Month(), now.Day(), now.Hour()+1, 0, 0, 0, now.Location())
+func nextMinute(now time.Time) time.Time {
+	return time.Date(now.Year(), now.Month(), now.Day(), now.Hour(), now.Minute()+1, 0, 0, now.Location())
 }
 
 func isOnTime(now time.Time, target time.Time) bool {

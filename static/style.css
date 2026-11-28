@@ -3,3 +3,20 @@
     flex-direction: column;
     gap: 1rem;
 }
+
+.hour-mode-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+#hourModeList {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+#hourModeList label {
+    display: flex;
+    gap: 0.25rem;
+}

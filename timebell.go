@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os/exec"
-	"slices"
 	"sync"
 	"time"
 )
@@ -24,29 +23,44 @@ func testPlayHandler(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if err := ringTimebell(time.Now().Hour(), config.StyleID); err != nil {
+	if err := ringTimebell(time.Now(), config.StyleID); err != nil {
 		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to test play: %v", err))
 		return
 	}
 	sendSuccessResponse(writer, "Test play finished")
 }
 
-func ringTimebellIfScheduled(hour int) error {
+func ringTimebellIfScheduled(at time.Time) error {
 	config, err := readConfig()
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(config.HourList, hour) {
+	if !config.shouldRing(at) {
 		return nil
 	}
-	return ringTimebell(hour, config.StyleID)
+	return ringTimebell(at, config.StyleID)
 }
 
-func ringTimebell(hour int, styleID int) error {
+func (config Config) shouldRing(at time.Time) bool {
+	if at.Hour() >= len(config.HourModes) {
+		return false
+	}
+
+	switch config.HourModes[at.Hour()] {
+	case hourModeHourly:
+		return at.Minute() == 0
+	case hourModeInterval:
+		return at.Minute()%config.IntervalMinutes == 0
+	default:
+		return false
+	}
+}
+
+func ringTimebell(at time.Time, styleID int) error {
 	ringMutex.Lock()
 	defer ringMutex.Unlock()
 
-	audioQuery, err := requestAudioQuery(speechMessage(hour), styleID)
+	audioQuery, err := requestAudioQuery(speechMessage(at), styleID)
 	if err != nil {
 		return err
 	}
@@ -59,8 +73,11 @@ func ringTimebell(hour int, styleID int) error {
 	return playAudio(audioData)
 }
 
-func speechMessage(hour int) string {
-	return fmt.Sprintf("%d時になりました。", hour)
+func speechMessage(at time.Time) string {
+	if at.Minute() == 0 {
+		return fmt.Sprintf("%d時です。", at.Hour())
+	}
+	return fmt.Sprintf("%d時%d分です。", at.Hour(), at.Minute())
 }
 
 func playAudio(audioData []byte) error {

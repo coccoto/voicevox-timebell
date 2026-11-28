@@ -12,11 +12,23 @@
         <div class="config-container">
             <section>
                 <h2>通知する時間</h2>
-                <div>
-                    <button type="button" id="checkAllButton">全て選択</button>
-                    <button type="button" id="uncheckAllButton">全て解除</button>
+                <div class="hour-mode-container">
+                    <div>
+                        <button type="button" id="setAllOffButton">すべてオフ</button>
+                        <button type="button" id="setAllHourlyButton">すべて正時</button>
+                        <button type="button" id="setAllIntervalButton">すべて間隔</button>
+                    </div>
+                    <div id="hourModeList"></div>
                 </div>
-                <div id="hourList"></div>
+            </section>
+            <section>
+                <h2>通知する間隔</h2>
+                <select id="intervalMinutes">
+                    <option value="5">5 分</option>
+                    <option value="10" selected>10 分</option>
+                    <option value="15">15 分</option>
+                    <option value="30">30 分</option>
+                </select>
             </section>
             <section>
                 <h2>キャラクター選択</h2>

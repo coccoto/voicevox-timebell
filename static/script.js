@@ -1,8 +1,15 @@
-const elemHourList = document.getElementById('hourList')
+const elemHourModeList = document.getElementById('hourModeList')
+const elemIntervalMinutes = document.getElementById('intervalMinutes')
 const elemSpeakerList = document.getElementById('speakerList')
 const elemStyleList = document.getElementById('styleList')
 const elemSaveButton = document.getElementById('saveButton')
 const elemTestPlayButton = document.getElementById('testPlayButton')
+
+const hourModeOptions = [
+    { value: 'off', text: 'オフ' },
+    { value: 'hourly', text: '正時' },
+    { value: 'interval', text: '間隔' },
+]
 
 async function requestJson(path, options) {
     const response = await fetch(path, options)
@@ -13,16 +20,21 @@ async function requestJson(path, options) {
     return body
 }
 
-function renderHourList(hourList) {
+function renderHourModeList(hourModes) {
     for (let hour = 0; hour < 24; hour++) {
-        const elemInput = document.createElement('input')
-        elemInput.type = 'checkbox'
-        elemInput.value = hour
-        elemInput.checked = hourList.includes(hour)
+        const elemSelect = document.createElement('select')
+        elemSelect.append(...hourModeOptions.map(option => new Option(option.text, option.value)))
+        elemSelect.value = hourModes[hour] ?? 'off'
 
         const elemLabel = document.createElement('label')
-        elemLabel.append(elemInput, `${hour}時`)
-        elemHourList.append(elemLabel)
+        elemLabel.append(`${hour}時`, elemSelect)
+        elemHourModeList.append(elemLabel)
+    }
+}
+
+function renderIntervalMinutes(intervalMinutes) {
+    if (intervalMinutes !== 0) {
+        elemIntervalMinutes.value = intervalMinutes
     }
 }
 
@@ -43,9 +55,9 @@ function renderStyleList(speakers, selectedStyleId) {
     }
 }
 
-function setAllHoursChecked(isChecked) {
-    for (const elemInput of elemHourList.querySelectorAll('input')) {
-        elemInput.checked = isChecked
+function setAllHourModes(hourMode) {
+    for (const elemSelect of elemHourModeList.querySelectorAll('select')) {
+        elemSelect.value = hourMode
     }
 }
 
@@ -73,7 +85,8 @@ async function saveConfig() {
     }
 
     const config = {
-        hourList: Array.from(elemHourList.querySelectorAll('input:checked'), elemInput => Number(elemInput.value)),
+        hourModes: Array.from(elemHourModeList.querySelectorAll('select'), elemSelect => elemSelect.value),
+        intervalMinutes: Number(elemIntervalMinutes.value),
         speakerUuid: elemSpeakerList.value,
         styleId: Number(elemStyleList.value),
     }
@@ -95,15 +108,17 @@ async function init() {
         requestJson('/api/speakers', { method: 'GET' }),
     ])
 
-    renderHourList(config.hourList ?? [])
+    renderHourModeList(config.hourModes ?? [])
+    renderIntervalMinutes(config.intervalMinutes)
     renderSpeakerList(speakers, config.speakerUuid)
     renderStyleList(speakers, config.styleId)
 
     elemSpeakerList.addEventListener('change', () => renderStyleList(speakers, config.styleId))
 }
 
-document.getElementById('checkAllButton').addEventListener('click', () => setAllHoursChecked(true))
-document.getElementById('uncheckAllButton').addEventListener('click', () => setAllHoursChecked(false))
+document.getElementById('setAllOffButton').addEventListener('click', () => setAllHourModes('off'))
+document.getElementById('setAllHourlyButton').addEventListener('click', () => setAllHourModes('hourly'))
+document.getElementById('setAllIntervalButton').addEventListener('click', () => setAllHourModes('interval'))
 elemSaveButton.addEventListener('click', () => runWithButtonsDisabled(saveConfig))
 elemTestPlayButton.addEventListener('click', () => runWithButtonsDisabled(testPlay))
 

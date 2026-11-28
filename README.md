@@ -17,7 +17,7 @@
 
 3. 起動する
     ```bash
-    sudo docker compose up --build
+    sudo docker compose up --build -d
     ```
 
 4. 設定画面 (http://localhost/) にアクセスして、以下の項目を設定する

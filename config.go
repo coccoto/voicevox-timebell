@@ -7,15 +7,30 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
+)
+
+type HourMode string
+
+const (
+	hourModeOff      HourMode = "off"
+	hourModeHourly   HourMode = "hourly"
+	hourModeInterval HourMode = "interval"
+)
+
+var (
+	validHourModes       = []HourMode{hourModeOff, hourModeHourly, hourModeInterval}
+	validIntervalMinutes = []int{5, 10, 15, 30}
 )
 
 var configMutex sync.Mutex
 
 type Config struct {
-	HourList    []int  `json:"hourList"`
-	SpeakerUUID string `json:"speakerUuid"`
-	StyleID     int    `json:"styleId"`
+	HourModes       []HourMode `json:"hourModes"`
+	IntervalMinutes int        `json:"intervalMinutes"`
+	SpeakerUUID     string     `json:"speakerUuid"`
+	StyleID         int        `json:"styleId"`
 }
 
 func readConfig() (Config, error) {
@@ -39,10 +54,16 @@ func (config Config) validate() error {
 	if config.SpeakerUUID == "" {
 		return errors.New("speakerUuid is required")
 	}
-	for _, hour := range config.HourList {
-		if hour < 0 || hour > 23 {
-			return fmt.Errorf("hour out of range: %d", hour)
+	if len(config.HourModes) != 24 {
+		return fmt.Errorf("hourModes must have 24 items: %d", len(config.HourModes))
+	}
+	for _, mode := range config.HourModes {
+		if !slices.Contains(validHourModes, mode) {
+			return fmt.Errorf("invalid hour mode: %q", mode)
 		}
+	}
+	if !slices.Contains(validIntervalMinutes, config.IntervalMinutes) {
+		return fmt.Errorf("invalid intervalMinutes: %d", config.IntervalMinutes)
 	}
 	return nil
 }
