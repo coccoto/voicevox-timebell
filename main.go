@@ -16,9 +16,7 @@ import (
 const (
 	SERVER_PORT      = ":8080"
 	VOICEVOX_API_URL = "http://voicevox-engine:50021"
-	STORAGE_PATH     = "/app/storage"
-	CONFIG_FILENAME  = "config.json"
-	VOICE_FILENAME   = "voice.wav"
+	CONFIG_PATH      = "/app/storage/config.json"
 )
 
 //go:embed web

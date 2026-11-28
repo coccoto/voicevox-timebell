@@ -1,11 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"sync"
@@ -60,38 +59,19 @@ func ringTimebell(hour int, styleIDText string) error {
 		return fmt.Errorf("synthesis failed: %w", err)
 	}
 
-	if err := createFile(audioData, filepath.Join(STORAGE_PATH, VOICE_FILENAME)); err != nil {
-		return fmt.Errorf("save audio failed: %w", err)
-	}
-
-	if err := playAudioFile(); err != nil {
-		return fmt.Errorf("play audio failed: %w", err)
-	}
-
-	if err := cleanAudioFile(); err != nil {
-		fmt.Println("Warning: cleanup failed:", err)
-	}
-	return nil
+	return playAudio(audioData)
 }
 
 func speechMessage(hour int) string {
 	return fmt.Sprintf("%d時になりました。", hour)
 }
 
-func playAudioFile() error {
-	soundFilePath := filepath.Join(STORAGE_PATH, VOICE_FILENAME)
-	cmd := exec.Command("aplay", "-D", "plughw:1,0", soundFilePath)
+func playAudio(audioData []byte) error {
+	cmd := exec.Command("aplay", "-D", "plughw:1,0", "-")
+	cmd.Stdin = bytes.NewReader(audioData)
 
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to play audio file: %w", err)
-	}
-	return nil
-}
-
-func cleanAudioFile() error {
-	soundFilePath := filepath.Join(STORAGE_PATH, VOICE_FILENAME)
-	if err := os.Remove(soundFilePath); err != nil {
-		return fmt.Errorf("failed to remove audio file: %w", err)
+		return fmt.Errorf("failed to play audio: %w", err)
 	}
 	return nil
 }
