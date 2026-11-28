@@ -1,20 +1,34 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"sync"
+	"time"
 )
 
 var ringMutex sync.Mutex
+
+func testPlayHandler(writer http.ResponseWriter, request *http.Request) {
+	fmt.Println("Processing testPlayHandler")
+
+	config, err := readConfig()
+	if err != nil {
+		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to test play: %v", err))
+		return
+	}
+
+	if err := ringTimebell(time.Now().Hour(), config.StyleID); err != nil {
+		sendErrorResponse(writer, http.StatusInternalServerError, fmt.Sprintf("Failed to test play: %v", err))
+		return
+	}
+	sendSuccessResponse(writer, "Finished testPlayHandler")
+}
 
 func ringTimebellIfScheduled(hour int) error {
 	config, err := readConfig()
@@ -60,46 +74,8 @@ func ringTimebell(hour int, styleIDText string) error {
 	return nil
 }
 
-func readConfig() (Config, error) {
-	var config Config
-	if err := readJsonFile(filepath.Join(STORAGE_PATH, CONFIG_FILENAME), &config); err != nil {
-		return Config{}, fmt.Errorf("failed to read config: %w", err)
-	}
-	return config, nil
-}
-
 func speechMessage(hour int) string {
 	return fmt.Sprintf("%d時になりました。", hour)
-}
-
-func requestAudioQuery(text string, speaker int) ([]byte, error) {
-	requestUrl := fmt.Sprintf("%s/audio_query?text=%s&speaker=%d", VOICEVOX_API_URL, url.QueryEscape(text), speaker)
-
-	response, err := http.Post(requestUrl, "", nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to make audio query request: %w", err)
-	}
-	defer response.Body.Close()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("audio query API returned status: %s", response.Status)
-	}
-	return io.ReadAll(response.Body)
-}
-
-func requestSynthesis(audioQuery []byte, speaker int) ([]byte, error) {
-	requestUrl := fmt.Sprintf("%s/synthesis?speaker=%d", VOICEVOX_API_URL, speaker)
-
-	response, err := http.Post(requestUrl, "application/json", bytes.NewBuffer(audioQuery))
-	if err != nil {
-		return nil, fmt.Errorf("failed to make synthesis request: %w", err)
-	}
-	defer response.Body.Close()
-
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("synthesis API returned status: %s", response.Status)
-	}
-	return io.ReadAll(response.Body)
 }
 
 func playAudioFile() error {
