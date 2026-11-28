@@ -1,37 +1,37 @@
-<html>
+<!doctype html>
+<html lang="ja">
     <head>
-        <meta charset='utf-8'>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>VOICEVOX 時報アプリ 設定画面</title>
-        <link rel='stylesheet' href='style.css'>
+        <link rel="stylesheet" href="style.css">
+        <script type="module" src="script.js"></script>
     </head>
     <body>
-        <div class='container'>
-            <h1>VOICEVOX 時報アプリ 設定画面</h1>
-            <div class='config-container'>
+        <h1>VOICEVOX 時報アプリ 設定画面</h1>
+        <div class="config-container">
+            <section>
+                <h2>通知する時間</h2>
                 <div>
-                    <h2>通知する時間</h2>
-                    <div>
-                        <button onclick="onClickCheckedButton()">全て選択</button>
-                        <button onclick="onClickUncheckedButton()">全て解除</button>
-                    </div>
-                    <div id='hourList'></div>
+                    <button type="button" id="checkAllButton">全て選択</button>
+                    <button type="button" id="uncheckAllButton">全て解除</button>
                 </div>
-                <div>
-                    <h2>キャラクター選択</h2>
-                    <select id='speakerList' onchange='assembleStyleList()'>
-                        <option value=''></option>
-                    </select>
-                </div>
-                <div>
-                    <h2>音声スタイル</h2>
-                    <select id='styleList'></select>
-                </div>
-                <div>
-                    <button id='registerButton' onclick='onClickRegisterButton(this)'>保存</button>
-                    <button id='testPlayButton' onclick='onClickTestPlayButton(this)'>テスト再生</button>
-                </div>
+                <div id="hourList"></div>
+            </section>
+            <section>
+                <h2>キャラクター選択</h2>
+                <select id="speakerList">
+                    <option value=""></option>
+                </select>
+            </section>
+            <section>
+                <h2>音声スタイル</h2>
+                <select id="styleList"></select>
+            </section>
+            <div>
+                <button type="button" id="saveButton">保存</button>
+                <button type="button" id="testPlayButton">テスト再生</button>
             </div>
         </div>
-        <script src='script.js'></script>
     </body>
 </html>

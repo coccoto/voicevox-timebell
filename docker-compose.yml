@@ -1,13 +1,9 @@
 services:
   voicevox-engine:
     image: voicevox/voicevox_engine:cpu-latest
-    container_name: voicevox-engine
-    ports:
-      - "50021:50021"
 
-  golang:
+  timebell:
     build: .
-    container_name: golang
     ports:
       - "80:8080"
     devices:

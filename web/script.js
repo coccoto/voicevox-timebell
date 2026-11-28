@@ -1,182 +1,113 @@
-'use strict'
+const elemHourList = document.getElementById('hourList')
+const elemSpeakerList = document.getElementById('speakerList')
+const elemStyleList = document.getElementById('styleList')
+const elemSaveButton = document.getElementById('saveButton')
+const elemTestPlayButton = document.getElementById('testPlayButton')
 
-let cachedSpeakers = null
-let cachedConfig = null
-
-async function fetchSpeakers() {
-    if (cachedSpeakers === null) {
-        const result = await fetch('/api/speakers')
-        cachedSpeakers = await result.json()
+async function requestJson(path, options) {
+    const response = await fetch(path, options)
+    const body = await response.json()
+    if (!response.ok) {
+        throw new Error(body.message ?? response.statusText)
     }
-    return cachedSpeakers
+    return body
 }
 
-async function fetchConfig() {
-    if (cachedConfig === null) {
-        const result = await fetch('/api/config')
-        cachedConfig = await result.json()
-    }
-    return cachedConfig
-}
-
-async function assembleHourList() {
-    const config = await fetchConfig()
-    const elemHourList = document.getElementById('hourList')
-    
-    Array.from({length: 24}, (_, i) => i).forEach(i => {
+function renderHourList(hourList) {
+    for (let hour = 0; hour < 24; hour++) {
         const elemInput = document.createElement('input')
         elemInput.type = 'checkbox'
-        elemInput.value = i
-
-        // config に保存された値を読み込む
-        if (config && config.hourList && config.hourList.includes(i)) {
-            elemInput.checked = true
-        }
+        elemInput.value = hour
+        elemInput.checked = hourList.includes(hour)
 
         const elemLabel = document.createElement('label')
-        elemLabel.textContent = i + "時"
-
-        elemHourList.appendChild(elemInput)
-        elemHourList.appendChild(elemLabel)
-    })
+        elemLabel.append(elemInput, `${hour}時`)
+        elemHourList.append(elemLabel)
+    }
 }
 
-async function assembleSpeakerList() {
-    const config = await fetchConfig()
-    const speakers = await fetchSpeakers()
-    const elemSpeakerList = document.getElementById('speakerList')
-    
+function renderSpeakerList(speakers, selectedSpeakerUuid) {
     for (const speaker of speakers) {
-        const elemOption = document.createElement('option')
-        elemOption.value = speaker.speaker_uuid
-        elemOption.textContent = speaker.name
+        elemSpeakerList.append(new Option(speaker.name, speaker.speaker_uuid))
+    }
+    elemSpeakerList.value = selectedSpeakerUuid
+}
 
-        elemSpeakerList.appendChild(elemOption)
+function renderStyleList(speakers, selectedStyleId) {
+    const speaker = speakers.find(speaker => speaker.speaker_uuid === elemSpeakerList.value)
+    const styles = speaker ? speaker.styles : []
 
-        // config に保存された値を読み込む
-        if (config && config.speakerUuid && config.speakerUuid === speaker.speaker_uuid) {
-            elemSpeakerList.value = config.speakerUuid
-        }
+    elemStyleList.replaceChildren(...styles.map(style => new Option(style.name, style.id)))
+    if (styles.some(style => style.id === selectedStyleId)) {
+        elemStyleList.value = selectedStyleId
     }
 }
 
-async function assembleStyleList() {
-    const config = await fetchConfig()
-    const speakers = await fetchSpeakers()
-    const elemSpeakerList = document.getElementById('speakerList')
-    const elemStyleList = document.getElementById('styleList')
-
-    // スタイルリストを初期化する
-    elemStyleList.innerHTML = ''
-
-    // 選択されたスピーカーのスタイルを取得する
-    const selectedSpeakerUuid = elemSpeakerList.value
-    if (selectedSpeakerUuid === '') {
-        return
-    }
-    const matchedSpeaker = speakers.find(speaker => speaker.speaker_uuid === selectedSpeakerUuid)    
-    for (const style of matchedSpeaker.styles) {
-        const elemOption = document.createElement('option')
-        elemOption.value = style.id
-        elemOption.textContent = style.name
-
-        elemStyleList.appendChild(elemOption)
-
-        // config に保存された値を読み込む
-        if (config && config.styleId === style.id) {
-            elemStyleList.value = style.id
-        }
+function setAllHoursChecked(isChecked) {
+    for (const elemInput of elemHourList.querySelectorAll('input')) {
+        elemInput.checked = isChecked
     }
 }
 
-async function checkedAllHourList(isChecked) {
-    const elemHourList = document.getElementById('hourList')
-    const checkboxList = elemHourList.querySelectorAll('input[type="checkbox"]')
-    for (const checkbox of checkboxList) {
-        checkbox.checked = isChecked
-    }
-}
-
-async function buttonDisabled(isDisabled) {
-    const elemRegisterButton = document.getElementById('registerButton')
-    const elemTestPlayButton = document.getElementById('testPlayButton')
-    elemRegisterButton.disabled = isDisabled
+function setButtonsDisabled(isDisabled) {
+    elemSaveButton.disabled = isDisabled
     elemTestPlayButton.disabled = isDisabled
 }
 
-// User interaction handlers
-
-async function onChangeSpeakerList() {
-    assembleStyleList() 
+async function runWithButtonsDisabled(action) {
+    setButtonsDisabled(true)
+    try {
+        await action()
+    } catch (error) {
+        console.error(error)
+        alert(`エラーが発生しました: ${error.message}`)
+    } finally {
+        setButtonsDisabled(false)
+    }
 }
 
-async function onClickRegisterButton() {
-    const elemHourList = document.getElementById('hourList')
-    const elemSpeakerList = document.getElementById('speakerList')
-    const elemStyleList = document.getElementById('styleList')
-
-    const selectedHourList = Array.from(elemHourList.querySelectorAll('input:checked')).map(input => Number(input.value))
-    const selectedSpeakerUuid = elemSpeakerList.value
-
-    if (selectedSpeakerUuid === '' || elemStyleList.value === '') {
-        alert("音声スタイルを選択してください。")
+async function saveConfig() {
+    if (elemSpeakerList.value === '' || elemStyleList.value === '') {
+        alert('音声スタイルを選択してください。')
         return
     }
-    const selectedStyleId = Number(elemStyleList.value)
 
-    const data = {
-        hourList: selectedHourList,
-        speakerUuid: selectedSpeakerUuid,
-        styleId: selectedStyleId,
+    const config = {
+        hourList: Array.from(elemHourList.querySelectorAll('input:checked'), elemInput => Number(elemInput.value)),
+        speakerUuid: elemSpeakerList.value,
+        styleId: Number(elemStyleList.value),
     }
-    try {
-        buttonDisabled(true)
-
-        const response = await fetch('/api/config', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        })
-
-    } catch (error) {
-        console.error(error)
-    } finally {
-        buttonDisabled(false)
-    }
+    await requestJson('/api/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
+    })
+    alert('保存しました。')
 }
 
-async function onClickTestPlayButton() {
-    try {
-        buttonDisabled(true)
-        const response = await fetch('/api/test-play', {
-            method: 'POST'
-        })
-        
-        if (! response.ok) {
-            throw new Error('リクエストに失敗しました')
-        }
-    } catch (error) {
-        console.error(error)
-        alert('エラーが発生しました: ' + error.message)
-    } finally {
-        buttonDisabled(false)
-    }
+async function testPlay() {
+    await requestJson('/api/test-play', { method: 'POST' })
 }
 
-function onClickCheckedButton() {
-    checkedAllHourList(true)
+async function init() {
+    const [config, speakers] = await Promise.all([
+        requestJson('/api/config', { method: 'GET' }),
+        requestJson('/api/speakers', { method: 'GET' }),
+    ])
+
+    renderHourList(config.hourList ?? [])
+    renderSpeakerList(speakers, config.speakerUuid)
+    renderStyleList(speakers, config.styleId)
+
+    elemSpeakerList.addEventListener('change', () => renderStyleList(speakers, config.styleId))
 }
 
-function onClickUncheckedButton() {
-    checkedAllHourList(false)
-}
+document.getElementById('checkAllButton').addEventListener('click', () => setAllHoursChecked(true))
+document.getElementById('uncheckAllButton').addEventListener('click', () => setAllHoursChecked(false))
+elemSaveButton.addEventListener('click', () => runWithButtonsDisabled(saveConfig))
+elemTestPlayButton.addEventListener('click', () => runWithButtonsDisabled(testPlay))
 
-// init
-
-window.addEventListener('DOMContentLoaded', function() {
-    assembleHourList()
-    assembleSpeakerList()
-    assembleStyleList()
+init().catch(error => {
+    console.error(error)
+    alert(`設定の読み込みに失敗しました: ${error.message}`)
 })
