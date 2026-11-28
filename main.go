@@ -21,8 +21,8 @@ const (
 
 var audioDevice = os.Getenv("AUDIO_DEVICE")
 
-//go:embed web
-var webFS embed.FS
+//go:embed static
+var staticFS embed.FS
 
 func main() {
 	if audioDevice == "" {
@@ -44,13 +44,13 @@ func main() {
 }
 
 func newHandler() (http.Handler, error) {
-	webRoot, err := fs.Sub(webFS, "web")
+	staticRoot, err := fs.Sub(staticFS, "static")
 	if err != nil {
-		return nil, fmt.Errorf("failed to load web files: %w", err)
+		return nil, fmt.Errorf("failed to load static files: %w", err)
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(webRoot))
+	mux.Handle("GET /", http.FileServerFS(staticRoot))
 	mux.HandleFunc("GET /api/config", getConfigHandler)
 	mux.HandleFunc("PUT /api/config", putConfigHandler)
 	mux.HandleFunc("GET /api/speakers", speakersHandler)
