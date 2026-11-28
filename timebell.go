@@ -70,8 +70,8 @@ func playAudio(audioData []byte) error {
 	cmd := exec.CommandContext(ctx, "aplay", "-D", audioDevice, "-")
 	cmd.Stdin = bytes.NewReader(audioData)
 
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to play audio: %w", err)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("failed to play audio: %w: %s", err, bytes.TrimSpace(output))
 	}
 	return nil
 }

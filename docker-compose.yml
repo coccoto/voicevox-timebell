@@ -14,6 +14,6 @@ services:
       - ./storage:/app/storage
     environment:
       - TZ=Asia/Tokyo
-      - AUDIO_DEVICE=plughw:1,0
+      - AUDIO_DEVICE=${AUDIO_DEVICE:?AUDIO_DEVICE is not set in .env}
     depends_on:
       - voicevox-engine
