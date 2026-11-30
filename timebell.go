@@ -75,9 +75,9 @@ func ringTimebell(at time.Time, styleID int) error {
 
 func speechMessage(at time.Time) string {
 	if at.Minute() == 0 {
-		return fmt.Sprintf("%d時です。", at.Hour())
+		return fmt.Sprintf("%d時になりました。", at.Hour())
 	}
-	return fmt.Sprintf("%d時%d分です。", at.Hour(), at.Minute())
+	return fmt.Sprintf("%d時%d分になりました。", at.Hour(), at.Minute())
 }
 
 func playAudio(audioData []byte) error {
